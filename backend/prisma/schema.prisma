@@ -1,0 +1,78 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String        @id @default(cuid())
+  username      String        @unique
+  name          String
+  email         String
+  coverLetters  CoverLetter[]
+  createdAt     DateTime      @default(now()) @map("created_at")
+  updatedAt     DateTime      @updatedAt @map("updated_at")
+
+  @@map("users")
+}
+
+model JobDescription {
+  id               String            @id @default(cuid())
+  sourceUrl        String            @map("source_url")
+  rawContent       String            @map("raw_content")
+  fetchStatus      String            @map("fetch_status")
+  recruiterDetails RecruiterDetail[]
+  coverLetters     CoverLetter[]
+  createdAt        DateTime          @default(now()) @map("created_at")
+  updatedAt        DateTime          @updatedAt @map("updated_at")
+
+  @@map("job_descriptions")
+}
+
+model RecruiterDetail {
+  id               String         @id @default(cuid())
+  recruiterName    String?        @map("recruiter_name")
+  recruiterEmail   String?        @map("recruiter_email")
+  companyName      String?        @map("company_name")
+  jobTitle         String?        @map("job_title")
+  isDetailsFullyExtracted Boolean @default(false) @map("is_details_fully_extracted")
+  jobDescriptionId String         @map("job_description_id")
+  jobDescription   JobDescription @relation(fields: [jobDescriptionId], references: [id], onDelete: Cascade)
+  createdAt        DateTime       @default(now()) @map("created_at")
+  updatedAt        DateTime       @updatedAt @map("updated_at")
+
+  @@map("recruiter_details")
+}
+
+model CoverLetter {
+  id               String         @id @default(cuid())
+  content          String
+  mood             String
+  generationMeta   String?        @map("generation_metadata")
+  userId           String         @map("user_id")
+  jobDescriptionId String         @map("job_description_id")
+  user             User           @relation(fields: [userId], references: [id], onDelete: Restrict)
+  jobDescription   JobDescription @relation(fields: [jobDescriptionId], references: [id], onDelete: Cascade)
+  emailLogs        EmailLog[]
+  createdAt        DateTime       @default(now()) @map("created_at")
+  updatedAt        DateTime       @updatedAt @map("updated_at")
+
+  @@map("cover_letters")
+}
+
+model EmailLog {
+  id               String      @id @default(cuid())
+  recipientEmail   String      @map("recipient_email")
+  subject          String
+  sendStatus       String      @map("send_status")
+  providerResponse String?     @map("provider_response")
+  coverLetterId    String      @map("cover_letter_id")
+  coverLetter      CoverLetter @relation(fields: [coverLetterId], references: [id], onDelete: Cascade)
+  createdAt        DateTime    @default(now()) @map("created_at")
+  updatedAt        DateTime    @updatedAt @map("updated_at")
+
+  @@map("email_logs")
+}
